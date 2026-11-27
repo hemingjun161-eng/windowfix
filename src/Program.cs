@@ -10,7 +10,8 @@ namespace WindowFix
 {
     internal static class Program
     {
-        public const string Version = "1.0.0";
+        public const string Version = "1.1.0";
+        public const string MainWindowProp = "WindowFix.MainWindow";
         public static AppConfig Cfg;
         public static readonly int ShowMainMessage = Native.RegisterWindowMessage("WindowFix.ShowMainWindow");
 
@@ -25,12 +26,14 @@ namespace WindowFix
             Native.EnableDpiAwareness();
             AppConfig cfg = AppConfig.Load();
             Cfg = cfg;
+            L.Set(cfg.Language);
 
             string cmd = "gui";
             string name = cfg.LastLayout;
             bool dryRun = false;
             bool startHidden = false;
             bool autoClose = false;
+            bool restartWait = false;
 
             for (int i = 0; i < args.Length; i++)
             {
@@ -40,6 +43,7 @@ namespace WindowFix
                 if (low == "-n" || low == "--dry-run") dryRun = true;
                 else if (low == "--tray") startHidden = true;
                 else if (low == "--smoke") autoClose = true;
+                else if (low == "--restart") restartWait = true;
                 else if (low == "/?" || low == "-h" || low == "--help") cmd = "help";
                 else if (low == "gui" || low == "fit" || low == "restore" || low == "save"
                          || low == "list" || low == "selftest" || low == "help" || low == "dumpui")
@@ -56,33 +60,56 @@ namespace WindowFix
                 }
                 catch (Exception ex)
                 {
-                    Log("出错：" + ex);
+                    Log(L.T("Error: ", "出错：") + ex);
                     return 1;
                 }
             }
 
-            return RunGui(cfg, startHidden, autoClose);
+            return RunGui(cfg, startHidden, autoClose, restartWait);
         }
 
         // ------------------------------------------------------------------
         // GUI
         // ------------------------------------------------------------------
-        private static int RunGui(AppConfig cfg, bool startHidden, bool autoClose)
+        private static int RunGui(AppConfig cfg, bool startHidden, bool autoClose, bool restartWait)
         {
             bool createdNew;
             using (Mutex mutex = new Mutex(true, "WindowFix.SingleInstance", out createdNew))
             {
+                if (!createdNew && restartWait)
+                {
+                    // a restarted instance may find the previous process still shutting down:
+                    // give it a moment, then take over the mutex
+                    for (int i = 0; i < 20 && !createdNew; i++)
+                    {
+                        try
+                        {
+                            Thread.Sleep(150);
+                            createdNew = mutex.WaitOne(0);
+                        }
+                        catch (AbandonedMutexException)
+                        {
+                            createdNew = true;
+                        }
+                        catch (Exception)
+                        {
+                            break;
+                        }
+                    }
+                }
+
                 if (!createdNew)
                 {
                     // bring the already running window to the front (it may be hidden in the tray)
                     IntPtr existing = IntPtr.Zero;
-                    try { existing = Native.FindWindow(null, "窗口还原助手"); }
+                    try { existing = Native.FindWindowWithProp(MainWindowProp); }
                     catch (Exception) { }
                     if (existing != IntPtr.Zero && ShowMainMessage != 0)
                         Native.PostMessage(existing, ShowMainMessage, IntPtr.Zero, IntPtr.Zero);
                     else if (ShowMainMessage != 0)
                         Native.PostMessage(Native.HWND_BROADCAST, ShowMainMessage, IntPtr.Zero, IntPtr.Zero);
-                    Log("程序已经在运行，已唤出主界面。");
+                    Log(L.T("WindowFix is already running; main window brought to front.",
+                        "程序已经在运行，已唤出主界面。"));
                     return 0;
                 }
 
@@ -91,7 +118,7 @@ namespace WindowFix
                 Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
                 Application.ThreadException += delegate(object s, ThreadExceptionEventArgs e)
                 {
-                    Log("界面异常：" + e.Exception.Message);
+                    Log(L.T("UI exception: ", "界面异常：") + e.Exception.Message);
                 };
 
                 try
@@ -100,7 +127,7 @@ namespace WindowFix
                 }
                 catch (Exception ex)
                 {
-                    Log("启动失败：" + ex);
+                    Log(L.T("Startup failed: ", "启动失败：") + ex);
                     return 1;
                 }
                 GC.KeepAlive(mutex);
@@ -121,7 +148,7 @@ namespace WindowFix
                 case "restore":
                     if (!LayoutStore.Exists(name))
                     {
-                        Log("布局不存在：" + LayoutStore.PathFor(name));
+                        Log(L.T("Layout not found: ", "布局不存在：") + LayoutStore.PathFor(name));
                         return 2;
                     }
                     RestoreNow(name, dryRun);
@@ -133,7 +160,8 @@ namespace WindowFix
                     ListWindows();
                     return 0;
                 case "help":
-                    Log("用法: WindowFix.exe [gui | save [名称] | restore [名称] | fit | list | selftest] [--dry-run]");
+                    Log(L.T("Usage: WindowFix.exe [gui | save [name] | restore [name] | fit | list | selftest] [--dry-run]",
+                        "用法: WindowFix.exe [gui | save [名称] | restore [名称] | fit | list | selftest] [--dry-run]"));
                     return 0;
                 case "selftest":
                     return SelfTest();
@@ -155,9 +183,10 @@ namespace WindowFix
             Cfg.LastLayout = name;
             Cfg.Save();
 
-            Log("已保存 " + entries.Count + " 个窗口的布局 -> " + LayoutStore.PathFor(name));
+            Log(string.Format(L.T("Saved {0} window(s) to {1}", "已保存 {0} 个窗口的布局 -> {1}"),
+                entries.Count, LayoutStore.PathFor(name)));
             for (int i = 0; i < entries.Count; i++) Log("    · " + entries[i].Describe());
-            return "布局已保存（" + entries.Count + " 个窗口）。";
+            return string.Format(L.T("Layout saved ({0} windows).", "布局已保存（{0} 个窗口）。"), entries.Count);
         }
 
         public static RestoreReport RestoreNow(string name, bool dryRun)
@@ -166,7 +195,7 @@ namespace WindowFix
             List<LayoutEntry> entries = LayoutStore.Load(name);
             if (entries == null || entries.Count == 0)
             {
-                Log("布局文件不存在或为空：" + LayoutStore.PathFor(name));
+                Log(L.T("Layout file is missing or empty: ", "布局文件不存在或为空：") + LayoutStore.PathFor(name));
                 return rep;
             }
             Cfg.LastLayout = name;
@@ -176,8 +205,9 @@ namespace WindowFix
             rep = Ops.Restore(wins, entries, monitors, Cfg, dryRun, IntPtr.Zero);
 
             for (int i = 0; i < rep.Lines.Count; i++) Log(rep.Lines[i]);
-            Log(string.Format("{0}还原完成：调整 {1} 个，未找到 {2} 个，失败 {3} 个。",
-                dryRun ? "[演练] " : "", rep.Changed, rep.Missing, rep.Failed));
+            Log(string.Format(L.T("{0}restore done: {1} adjusted, {2} missing, {3} failed.",
+                    "{0}还原完成：调整 {1} 个，未找到 {2} 个，失败 {3} 个。"),
+                dryRun ? L.T("[dry run] ", "[演练] ") : "", rep.Changed, rep.Missing, rep.Failed));
             return rep;
         }
 
@@ -188,24 +218,25 @@ namespace WindowFix
             FitReport rep = Ops.Fit(wins, monitors, Cfg, dryRun, IntPtr.Zero);
 
             for (int i = 0; i < rep.Lines.Count; i++) Log(rep.Lines[i]);
-            Log(string.Format("{0}贴合完成：调整 {1} 个，失败 {2} 个，可处理窗口 {3} 个。",
-                dryRun ? "[演练] " : "", rep.Changed, rep.Failed, rep.Scanned));
+            Log(string.Format(L.T("{0}fit done: {1} adjusted, {2} failed, {3} window(s) considered.",
+                    "{0}贴合完成：调整 {1} 个，失败 {2} 个，可处理窗口 {3} 个。"),
+                dryRun ? L.T("[dry run] ", "[演练] ") : "", rep.Changed, rep.Failed, rep.Scanned));
             return rep;
         }
 
         private static void ListWindows()
         {
             List<MonitorInfo> monitors = WindowScanner.GetMonitors();
-            Log("显示器：");
+            Log(L.T("Monitors:", "显示器："));
             for (int i = 0; i < monitors.Count; i++) Log("    " + monitors[i].Label);
             List<WindowInfo> wins = WindowScanner.Scan(monitors, false);
-            Log("可处理的窗口：" + wins.Count);
+            Log(string.Format(L.T("Manageable windows: {0}", "可处理的窗口：{0}"), wins.Count));
             for (int i = 0; i < wins.Count; i++)
             {
                 WindowInfo w = wins[i];
                 Log("    " + w.Describe()
                     + "  [" + (w.Monitor != null ? w.Monitor.Device : "?") + "]"
-                    + (w.CanResize ? "" : "  [不可调整大小]"));
+                    + (w.CanResize ? "" : L.T("  [not resizable]", "  [不可调整大小]")));
             }
         }
 
@@ -335,7 +366,7 @@ namespace WindowFix
             LayoutEntry e = new LayoutEntry();
             e.Process = "explorer";
             e.Class = "CabinetWClass";
-            e.Title = "文档 | 测试";
+            e.Title = "Docs | Test";
             e.Rect = new RECT(10, 20, 810, 620);
             e.Maximized = true;
             e.MonitorDevice = @"\\.\DISPLAY1";
@@ -370,7 +401,7 @@ namespace WindowFix
             // 4. live window tests -----------------------------------------
             using (Form f = new Form())
             {
-                f.Text = "WindowFix 自测窗口";
+                f.Text = "WindowFix SelfTest Window";
                 f.FormBorderStyle = FormBorderStyle.Sizable;
                 f.StartPosition = FormStartPosition.Manual;
                 f.Bounds = new Rectangle(200, 150, 600, 400);

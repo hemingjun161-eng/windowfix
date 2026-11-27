@@ -1,159 +1,161 @@
-# 窗口还原助手 · WindowFix
+# WindowFix
 
-一个绿色的 Windows 小工具：分辨率 / 显示比例被切换之后（例如被「向日葵 / GameViewer」等远程或全屏软件临时改了分辨率），
-一键把所有窗口摆回该在的位置，并把「差点满屏、但还差一点」的窗口精确铺满工作区。
+A tiny, portable Windows utility: after a resolution or display-scaling change (for example a remote-desktop or fullscreen app temporarily switching to another video mode), it puts every window back where it belongs and snaps "almost fullscreen" windows to exactly fill the work area.
 
-![界面](gui-preview.png)
+![WindowFix](gui-preview.png)
 
-## 下载
-
-Windows 10 / 11（64 位）：到 [Releases](../../releases) 下载 `WindowFix-v1.0.0-win64.zip`，解压后双击 `WindowFix.exe` 即可（绿色单文件，无需安装 .NET）。
-
-想自己编译：下载源码后运行 `build.ps1`（见文末）。
+**English** · [简体中文](README.zh-CN.md)
 
 ---
 
-## 为什么切换分辨率后窗口会变形
+## Download
 
-Windows 给每个窗口记的是**绝对像素**的位置和大小（不是百分比），而且这些数据散落在很多地方：
+Windows 10 / 11 (64-bit): get `WindowFix-v1.1.0-win64.zip` from [Releases](../../releases), unzip it and run `WindowFix.exe` — a single portable executable, no .NET installation required.
 
-* Windows / 资源管理器：`HKCU\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\Bags`（每个文件夹窗口的尺寸、位置、视图）
-* `HKCU\Software\Microsoft\Windows\Shell\Bags` / `BagMRU`
-* 各个软件自己的配置（Chrome、VS Code、Office、聊天软件……）
-
-所以会出现：
-
-* 2560×1600 下铺满的窗口，切到 1920×1080 后只占屏幕一部分；
-* 1920×1080 下铺满的窗口，切回 2560×1600 后「差一点」才铺满，边缘容易点错；
-* **没有当场打开的软件**，下次启动时会照着自己记下的旧坐标摆放 —— 这就是「从没打开过的窗口也会变形」。
-
-本工具不去改这些记录，而是**在窗口出现后按当前屏幕立刻修正它**，所以已经开着的、后来才打开的窗口都能覆盖到。
+Prefer building it yourself? Run `build.ps1` (see the end of this page).
 
 ---
 
-## 快速上手（3 步）
+## Why windows get deformed after a resolution switch
 
-1. 双击 `WindowFix.exe`（或桌面上的「窗口还原助手」快捷方式）。
-2. 在窗口都摆得顺手的时候，点 **① 保存当前布局**（只需一次）。
-3. 以后每次分辨率切换完：按 **Ctrl + Alt + R**（或点 ② / 托盘菜单）一键还原。
+Windows stores every window's geometry as **absolute pixels**, and that state lives in many places:
 
-> 只想把「差一点满屏」的窗口铺满：按 **Ctrl + Alt + F**，或点 ③。
+- Explorer: `HKCU\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\Bags` (size, position and view per folder window)
+- `HKCU\Software\Microsoft\Windows\Shell\Bags` / `BagMRU`
+- each application's own config (Chrome, VS Code, Office, chat clients, …)
+
+Therefore:
+
+- a window that filled 2560×1600 covers only part of a 1920×1080 screen;
+- a window that filled 1920×1080 ends up a few pixels short on 2560×1600 — the edges become hard to click;
+- programs that were **not open** during the switch reopen with their stale geometry, which is why windows you never opened can be wrong as well.
+
+WindowFix does not edit those records. It corrects windows on the current screen as soon as they appear, so both already-open and later windows are covered.
 
 ---
 
-## 三个按钮
+## Quick start (3 steps)
 
-| 按钮 | 作用 |
+1. Run `WindowFix.exe` (or the desktop shortcut). It keeps running in the tray.
+2. With the windows arranged the way you like them, click **1) Save current layout** (once).
+3. After every resolution switch, press **Ctrl + Alt + R** (or click **2)** / use the tray menu).
+
+Just want to snap windows that are a hair short of fullscreen? Press **Ctrl + Alt + F** (or click **3)**).
+
+---
+
+## The three buttons
+
+| Button | What it does |
 | --- | --- |
-| ① 保存当前布局 | 记录所有可见窗口的进程、标题、位置、大小（按当时屏幕工作区的比例保存），并记下哪些窗口算「满屏」 |
-| ② 一键还原布局 | 按保存时的相对位置 / 比例还原，换了分辨率也能对上；接近满屏的窗口直接铺满 |
-| ③ 一键贴合屏幕 | 把跑到屏幕外、比屏幕还大、以及「差一点满屏」的窗口修正到当前工作区 |
+| 1) Save current layout | Records process, title, position and size of every visible window (as a proportion of the work area) and remembers which windows count as "full" |
+| 2) Restore layout | Restores the saved relative placement and scales it to the current resolution; windows saved as "full" fill the work area exactly |
+| 3) Fit to screen | Moves windows that are off-screen or larger than the screen back into the work area, and snaps almost-fullscreen windows to fill it |
 
 ---
 
-## 自动模式（程序在后台时生效）
+## Automatic mode (while the program is running)
 
-* **分辨率变化后自动贴合**：检测到显示器 / 分辨率变化（包括远程软件切换虚拟显示器）后约 1.6 秒自动贴合一次，5 秒后再巡检一次，照顾恢复得比较慢的软件。
-* **分辨率变化后自动还原布局**：改为自动还原（优先于自动贴合），适合每次都想要同一个布局。
-* **新窗口出现时自动矫正**：任何新出现（或从没打开过）的窗口都会被检查；窗口出现后 15 秒内持续复查，避免软件晚一步才把窗口摆好。
-* 正在拖动 / 缩放中的窗口不会被打断（检测到窗口在变化就跳过这一次）。
+- **Auto-fit after resolution change**: about 1.6 s after a display / resolution change (including virtual displays from remote-desktop tools) it fits once, then checks again 5 s later for programs that restore their windows late.
+- **Auto-restore layout after change**: restores the saved layout instead (takes precedence over auto-fit).
+- **Auto-correct new windows**: every new (or never-opened) window is checked; each new window is watched for 15 s. Windows that are being dragged or resized are never interrupted.
 
-关闭主窗口 = 缩到托盘继续工作；右键托盘图标 → 退出。
+Closing the main window hides it to the tray. Right-click the tray icon to quit.
 
 ---
 
-## 选项
+## Options
 
-| 选项 | 说明 |
+| Option | Description |
 | --- | --- |
-| 只处理文件资源管理器 | 只对 `explorer.exe` 的窗口生效 |
-| 满屏吸附（差一点就铺满） | 窗口覆盖工作区 ≥ 阈值时，直接吸附成整屏 |
-| 保存时近似满屏记作满屏 | 保存时把接近满屏的窗口记成「满屏」，以后还原就是精确整屏 |
-| 分辨率变化后自动贴合 / 自动还原布局 | 见上一节 |
-| 新窗口出现时自动矫正 | 见上一节 |
-| 开机自动启动 | 写 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`，启动时只显示托盘图标 |
-| 满屏吸附阈值 | 默认 88%；想更保守可调到 95%，想更激进可调到 80% |
-| 排除的进程 | 如 `game.exe;obs64.exe`，不处理这些程序的窗口 |
+| File Explorer windows only | Apply to `explorer.exe` windows only |
+| Snap almost-fullscreen windows | Windows covering at least the threshold of the work area are snapped to fill it |
+| Remember almost-fullscreen as full | On save, mark near-full windows as "full", so restoring always gives an exact fit |
+| Auto-fit / Auto-restore after change | See above |
+| Auto-correct new windows | See above |
+| Start with Windows | Adds `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` entry; starts in the tray |
+| Snap threshold | Default 88% — raise it to 95% to be more conservative, lower it to 80% to be more aggressive |
+| Excluded processes | e.g. `game.exe;obs64.exe` — windows of these programs are ignored |
+| Language | English (default), 中文, or follow the system; a restart is required |
 
-快捷键：**Ctrl + Alt + R** 还原布局，**Ctrl + Alt + F** 贴合屏幕（被其他软件占用时日志里会有提示）。
-
----
-
-## 文件与日志
-
-* `settings.ini` —— 设置，首次修改选项时生成
-* `layouts\default.wfl` —— 保存的布局，纯文本，可用记事本查看
-* `WindowFix.log` —— 每次保存 / 还原 / 贴合 / 自动矫正的日志（超过 4 MB 自动重建）
-* 想彻底清掉布局：关掉程序，删掉 `layouts` 文件夹即可
+Hotkeys: **Ctrl + Alt + R** restore layout, **Ctrl + Alt + F** fit to screen. If another program already owns a hotkey, the log says so.
 
 ---
 
-## 常见问题
+## Files and log
 
-**Q：有的窗口按了没反应？**
-A：那个程序以管理员身份运行时，本工具（普通权限）无法移动它的窗口，日志里会写「权限不足」。解决：退出本工具，右键 `WindowFix.exe` →「以管理员身份运行」（或给快捷方式勾选「以管理员身份运行」）。
+- `settings.ini` — options, created when a setting changes
+- `layouts\default.wfl` — the saved layout, plain text, viewable in Notepad
+- `WindowFix.log` — every save / restore / fit / auto-correction (recreated after 4 MB)
+- To forget the saved layout: close the program and delete the `layouts` folder
 
-**Q：资源管理器窗口老是记住旧的怪尺寸？**
-A：这是 Windows 自己的记录（Bags）。可以先备份、再清掉：
+---
+
+## FAQ
+
+**Some windows do not move.**
+That program runs as administrator, so a normal-privilege process cannot move its windows; the log shows "access denied". Restart WindowFix as administrator (or mark the shortcut "Run as administrator").
+
+**Explorer keeps remembering odd sizes.**
+That is Windows' own record (Bags). Back it up first, then clear it:
 
 ```
 reg export "HKCU\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell" shell-backup.reg
 reg delete "HKCU\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\Bags" /f
 ```
 
-然后在任务管理器里「重新启动」Windows 资源管理器。注意：这会同时清掉文件夹视图 / 排序等记忆，做之前先备份。
+Then restart Windows Explorer from Task Manager. Note that this also clears folder view/sort memories.
 
-**Q：首次运行出现「Windows 已保护你的电脑」？**
-A：程序没有证书签名，属于正常提示。点「更多信息 → 仍要运行」。程序只做两件事：枚举窗口 + `SetWindowPos` 移动窗口；不联网、不注入、不改系统文件。
+**"Windows protected your PC" on first run?**
+The executable is not code-signed; click "More info → Run anyway". The program only enumerates windows and calls `SetWindowPos`; it does not use the network, inject code or modify system files.
 
-**Q：多显示器？**
-A：按每个显示器自己的工作区分别处理；故意横跨两个屏幕的窗口只做「移回可点范围」，不会被硬塞进一个屏幕。
+**Multiple monitors?**
+Each monitor's own work area is used. Windows deliberately spanning two monitors are only nudged back into a clickable position, never forced onto one monitor.
 
-**Q：改分辨率的时候程序必须开着吗？**
-A：一键热键和自动模式需要程序在运行（托盘）。只偶尔用的话，每次点开 exe 按一下按钮也可以。
+**Does it have to be running when the resolution changes?**
+Hotkeys and automatic modes need the tray instance. For occasional use you can also start the exe and click a button.
 
 ---
 
-## 重新编译 / 二次开发
+## Build from source
 
 ```
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
 
-使用系统自带的 .NET Framework 4.x `csc.exe` 编译（无需安装 SDK），产物为 `WindowFix.exe`。
+Uses the .NET Framework 4.x `csc.exe` that ships with Windows (no SDK required). The output is `WindowFix.exe`.
 
-源码结构：
-
-| 文件 | 内容 |
+| File | Content |
 | --- | --- |
 | `src\Native.cs` | Win32 P/Invoke |
-| `src\WindowScanner.cs` | 显示器 / 窗口枚举与过滤 |
-| `src\Ops.cs` | 贴合、还原、捕获布局的算法 |
-| `src\LayoutStore.cs` | 布局文件读写 |
-| `src\AppConfig.cs` | 设置读写 |
-| `src\MainForm.cs` | 界面、托盘、热键、自动逻辑 |
-| `src\Program.cs` | 入口、命令行、自检 |
+| `src\WindowScanner.cs` | monitor / window enumeration and filtering |
+| `src\Ops.cs` | fit, restore and capture algorithms |
+| `src\LayoutStore.cs` | layout file format |
+| `src\AppConfig.cs` | settings |
+| `src\Localization.cs` | English/Chinese strings |
+| `src\MainForm.cs` | UI, tray, hotkeys, automatic logic |
+| `src\Program.cs` | entry point, command line, self-test |
 
-自检（只操作自己创建的测试窗口，不动其他程序）：
+Self-test (only touches a window it creates itself; other windows are never modified):
 
 ```
 WindowFix.exe selftest
 ```
 
-结果写入 `selftest.log`。
+The result is written to `selftest.log`.
 
-命令行：
+Command line:
 
 ```
-WindowFix.exe [gui]                 图形界面
-WindowFix.exe save [名称]           保存布局
-WindowFix.exe restore [名称]        还原布局
-WindowFix.exe fit [--dry-run]       贴合当前屏幕（--dry-run 只打印计划，不移动窗口）
-WindowFix.exe list                  列出可处理的窗口
+WindowFix.exe [gui]                 graphical interface
+WindowFix.exe save [name]           save the layout
+WindowFix.exe restore [name]        restore the layout
+WindowFix.exe fit [--dry-run]       fit the current screen (--dry-run only prints the plan)
+WindowFix.exe list                  list manageable windows
 ```
 
 ---
 
-## 许可证
+## License
 
 [MIT](LICENSE)

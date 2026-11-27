@@ -134,7 +134,7 @@ namespace WindowFix
             FitReport rep = new FitReport();
             string[] excludes = cfg.ExcludeList();
             RECT virtualBounds = WindowScanner.VirtualWorkBounds(monitors);
-            string prefix = dryRun ? "[演练]" : "[贴合]";
+            string prefix = dryRun ? L.T("[dry run]", "[演练]") : L.T("[fit]", "[贴合]");
 
             for (int i = 0; i < windows.Count; i++)
             {
@@ -164,7 +164,7 @@ namespace WindowFix
                     if (x != target.Left || y != target.Top)
                     {
                         target = new RECT(x, y, x + target.Width, y + target.Height);
-                        reason = "移回屏幕";
+                        reason = L.T("moved on screen", "移回屏幕");
                     }
                 }
                 else
@@ -180,22 +180,23 @@ namespace WindowFix
                     x = ClampInt(x, bounds.Left, bounds.Right - cw);
                     y = ClampInt(y, bounds.Top, bounds.Bottom - ch);
                     target = new RECT(x, y, x + cw, y + ch);
-                    if (cw != w.Rect.Width || ch != w.Rect.Height) reason = "缩放到屏幕内";
-                    else if (x != w.Rect.Left || y != w.Rect.Top) reason = "移回屏幕内";
+                    if (cw != w.Rect.Width || ch != w.Rect.Height) reason = L.T("shrunk to fit", "缩放到屏幕内");
+                    else if (x != w.Rect.Left || y != w.Rect.Top) reason = L.T("moved on screen", "移回屏幕内");
 
                     if (cfg.SnapEnabled && w.CanResize && CoversWorkArea(target, bounds, cfg.SnapThreshold))
                     {
                         if (!SameRect(target, bounds))
                         {
                             target = bounds;
-                            reason = "贴合满屏";
+                            reason = L.T("snapped to full screen", "贴合满屏");
                         }
                     }
                 }
 
                 if (SameRect(target, w.Rect)) continue;
 
-                string line = string.Format("{0} {1}.exe 「{2}」 {3} -> {4}{5}",
+                string line = string.Format(L.T("{0} {1}.exe \"{2}\" {3} -> {4}{5}",
+                        "{0} {1}.exe 「{2}」 {3} -> {4}{5}"),
                     prefix, w.Process, w.Title, w.Rect, target,
                     reason.Length > 0 ? "  <" + reason + ">" : "");
 
@@ -219,13 +220,15 @@ namespace WindowFix
                 {
                     rep.Failed++;
                     int err = Marshal.GetLastWin32Error();
-                    rep.Lines.Add("[失败] " + w.Process + ".exe 「" + w.Title + "」 无法调整（错误 " + err
-                        + (err == 5 ? "，权限不足：该程序以管理员身份运行" : "") + "）");
+                    rep.Lines.Add(string.Format(L.T("[failed] {0}.exe \"{1}\" cannot be adjusted (error {2}){3}",
+                            "[失败] {0}.exe 「{1}」 无法调整（错误 {2}）{3}"),
+                        w.Process, w.Title, err,
+                        err == 5 ? L.T(" — access denied: the program runs as administrator", "，权限不足：该程序以管理员身份运行") : ""));
                 }
             }
 
             if (rep.Changed == 0 && rep.Failed == 0)
-                rep.Lines.Add(prefix + " 所有窗口已经合适，无需调整。");
+                rep.Lines.Add(prefix + " " + L.T("All windows already fit, nothing to do.", "所有窗口已经合适，无需调整。"));
             return rep;
         }
 
@@ -236,7 +239,7 @@ namespace WindowFix
         {
             RestoreReport rep = new RestoreReport();
             string[] excludes = cfg.ExcludeList();
-            string prefix = dryRun ? "[演练]" : "[还原]";
+            string prefix = dryRun ? L.T("[dry run]", "[演练]") : L.T("[restore]", "[还原]");
 
             List<WindowInfo> candidates = new List<WindowInfo>();
             for (int i = 0; i < windows.Count; i++)
@@ -256,7 +259,7 @@ namespace WindowFix
                 if (w == null)
                 {
                     rep.Missing++;
-                    rep.Lines.Add("[跳过] 没有找到对应的窗口：" + e.Describe());
+                    rep.Lines.Add(L.T("[skip] ", "[跳过] ") + L.T("no matching window: ", "没有找到对应的窗口：") + e.Describe());
                     continue;
                 }
                 used.Add(w.Hwnd);
@@ -284,7 +287,7 @@ namespace WindowFix
                     if (!SameRect(target, curWork))
                     {
                         target = curWork;
-                        reason = "满屏";
+                        reason = L.T("full screen", "满屏");
                     }
                 }
 
@@ -294,9 +297,10 @@ namespace WindowFix
                 if (!needRestoreState && !sizeDiffers && !e.Maximized)
                     continue; // already where it belongs
 
-                string line = string.Format("{0} {1}.exe 「{2}」 {3} -> {4}{5}{6}",
+                string line = string.Format(L.T("{0} {1}.exe \"{2}\" {3} -> {4}{5}{6}",
+                        "{0} {1}.exe 「{2}」 {3} -> {4}{5}{6}"),
                     prefix, w.Process, w.Title, w.Rect, target,
-                    e.Maximized ? "  [最大化]" : "",
+                    e.Maximized ? L.T("  [maximized]", "  [最大化]") : "",
                     reason.Length > 0 ? "  <" + reason + ">" : "");
 
                 if (dryRun)
@@ -325,13 +329,15 @@ namespace WindowFix
                 {
                     rep.Failed++;
                     int err = Marshal.GetLastWin32Error();
-                    rep.Lines.Add("[失败] " + w.Process + ".exe 「" + w.Title + "」 无法调整（错误 " + err
-                        + (err == 5 ? "，权限不足：该程序以管理员身份运行" : "") + "）");
+                    rep.Lines.Add(string.Format(L.T("[failed] {0}.exe \"{1}\" cannot be adjusted (error {2}){3}",
+                            "[失败] {0}.exe 「{1}」 无法调整（错误 {2}）{3}"),
+                        w.Process, w.Title, err,
+                        err == 5 ? L.T(" — access denied: the program runs as administrator", "，权限不足：该程序以管理员身份运行") : ""));
                 }
             }
 
             if (rep.Changed == 0 && rep.Failed == 0 && rep.Missing == 0)
-                rep.Lines.Add(prefix + " 窗口已经和保存的布局一致，无需调整。");
+                rep.Lines.Add(prefix + " " + L.T("Windows already match the saved layout, nothing to do.", "窗口已经和保存的布局一致，无需调整。"));
             return rep;
         }
 

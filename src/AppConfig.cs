@@ -20,6 +20,7 @@ namespace WindowFix
         public bool Hotkeys = true;
         public string Exclude = "";         // process-name fragments, separated by ; , or |
         public string LastLayout = "default";
+        public string Language = "en";      // en | zh | auto (English by default)
 
         public static string ExeDir
         {
@@ -97,6 +98,12 @@ namespace WindowFix
             string ex, ll;
             if (d.TryGetValue("Exclude", out ex)) c.Exclude = ex;
             if (d.TryGetValue("LastLayout", out ll) && ll.Trim().Length > 0) c.LastLayout = ll.Trim();
+            string lang;
+            if (d.TryGetValue("Language", out lang))
+            {
+                lang = lang.Trim().ToLowerInvariant();
+                c.Language = (lang == "zh" || lang == "auto") ? lang : "en";
+            }
             return c;
         }
 
@@ -120,6 +127,7 @@ namespace WindowFix
             sb.AppendLine("DelayMs=" + DelayMs);
             sb.AppendLine("Exclude=" + (Exclude == null ? "" : Exclude));
             sb.AppendLine("LastLayout=" + (LastLayout == null ? "default" : LastLayout));
+            sb.AppendLine("Language=" + (Language == null ? "en" : Language));
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(path));

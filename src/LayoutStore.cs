@@ -25,7 +25,8 @@ namespace WindowFix
 
         public string Describe()
         {
-            return Process + ".exe  「" + Title + "」  " + Rect.ToString() + (Maximized ? "  [最大化]" : "");
+            return Process + ".exe  " + L.T("\"", "「") + Title + L.T("\"", "」") + "  " + Rect.ToString()
+                + (Maximized ? L.T("  [maximized]", "  [最大化]") : "");
         }
     }
 
@@ -71,7 +72,7 @@ namespace WindowFix
             }
             catch (Exception ex)
             {
-                throw new IOException("无法写入布局文件: " + path + "  (" + ex.Message + ")", ex);
+                throw new IOException(L.T("Cannot write layout file: ", "无法写入布局文件: ") + path + "  (" + ex.Message + ")", ex);
             }
         }
 

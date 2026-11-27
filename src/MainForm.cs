@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.Windows.Forms;
 using Microsoft.Win32;
@@ -28,6 +29,7 @@ namespace WindowFix
         private CheckBox chkAutoRestore;
         private CheckBox chkAutoNew;
         private CheckBox chkAutoStart;
+        private ComboBox cbLanguage;
         private NumericUpDown numThreshold;
         private TextBox txtExclude;
 
@@ -110,10 +112,10 @@ namespace WindowFix
         // ------------------------------------------------------------------
         private void BuildUi()
         {
-            this.Text = "窗口还原助手";
+            this.Text = L.AppName;
             this.Font = SystemFonts.MessageBoxFont;
             this.AutoScaleMode = AutoScaleMode.None;
-            this.ClientSize = new Size(P(620), P(680));
+            this.ClientSize = new Size(P(620), P(700));
             this.MinimumSize = new Size(P(520), P(360));
             this.StartPosition = FormStartPosition.CenterScreen;
             this.MaximizeBox = false;
@@ -136,33 +138,33 @@ namespace WindowFix
             host.Controls.Add(flow);
 
             Label title = new Label();
-            title.Text = "窗口还原助手";
+            title.Text = L.AppName;
             title.Font = new Font(this.Font.FontFamily, 15F, FontStyle.Bold);
             title.AutoSize = true;
             title.Margin = PM(0, 0, 0, 2);
             flow.Controls.Add(title);
 
             Label subtitle = new Label();
-            subtitle.Text = "分辨率 / 显示比例切换后，把窗口一键摆回该在的位置，并让“差点满屏”的窗口精确铺满。";
+            subtitle.Text = L.T("After a resolution or display-scaling change, put windows back where they belong and snap almost-fullscreen windows to fill the work area.", "分辨率 / 显示比例切换后，把窗口一键摆回该在的位置，并让“差点满屏”的窗口精确铺满。");
             subtitle.ForeColor = Color.DimGray;
             subtitle.AutoSize = true;
             subtitle.MaximumSize = new Size(P(560), 0);
             subtitle.Margin = PM(0, 0, 0, 10);
             flow.Controls.Add(subtitle);
 
-            flow.Controls.Add(MakeBigButton("① 保存当前布局（窗口摆放正常时点一次）", OnSaveClick));
-            flow.Controls.Add(MakeBigButton("② 一键还原布局（按保存时的比例还原）", OnRestoreClick));
-            flow.Controls.Add(MakeBigButton("③ 一键贴合屏幕（差一点的窗口吸附满屏）", OnFitClick));
+            flow.Controls.Add(MakeBigButton(L.T("1) Save current layout (click once while windows look right)", "① 保存当前布局（窗口摆放正常时点一次）"), OnSaveClick));
+            flow.Controls.Add(MakeBigButton(L.T("2) Restore layout (same relative placement, any resolution)", "② 一键还原布局（按保存时的比例还原）"), OnRestoreClick));
+            flow.Controls.Add(MakeBigButton(L.T("3) Fit to screen (snap almost-fullscreen windows)", "③ 一键贴合屏幕（差一点的窗口吸附满屏）"), OnFitClick));
 
             Label hint = new Label();
-            hint.Text = "快捷键：Ctrl + Alt + R 还原布局    ·    Ctrl + Alt + F 贴合屏幕";
+            hint.Text = L.T("Hotkeys: Ctrl + Alt + R restore layout    ·    Ctrl + Alt + F fit to screen", "快捷键：Ctrl + Alt + R 还原布局    ·    Ctrl + Alt + F 贴合屏幕");
             hint.ForeColor = Color.DimGray;
             hint.AutoSize = true;
             hint.MaximumSize = new Size(P(560), 0);
             hint.Margin = PM(2, 2, 0, 10);
             flow.Controls.Add(hint);
 
-            flow.Controls.Add(MakeSection("选项"));
+            flow.Controls.Add(MakeSection(L.T("Options", "选项")));
 
             // two columns of check boxes to keep the window compact
             FlowLayoutPanel columns = new FlowLayoutPanel();
@@ -183,19 +185,19 @@ namespace WindowFix
             colB.AutoSize = true;
             colB.Margin = new Padding(0);
 
-            chkOnlyExplorer = MakeCheck("只处理文件资源管理器");
+            chkOnlyExplorer = MakeCheck(L.T("File Explorer windows only", "只处理文件资源管理器"));
             chkOnlyExplorer.CheckedChanged += delegate { ApplyUiToConfig(); };
-            chkSnap = MakeCheck("满屏吸附（差一点就铺满）");
+            chkSnap = MakeCheck(L.T("Snap almost-fullscreen windows", "满屏吸附（差一点就铺满）"));
             chkSnap.CheckedChanged += delegate { ApplyUiToConfig(); };
-            chkSnapOnSave = MakeCheck("保存时近似满屏记作满屏");
+            chkSnapOnSave = MakeCheck(L.T("Remember almost-fullscreen as full", "保存时近似满屏记作满屏"));
             chkSnapOnSave.CheckedChanged += delegate { ApplyUiToConfig(); };
-            chkAutoFit = MakeCheck("分辨率变化后自动贴合");
+            chkAutoFit = MakeCheck(L.T("Auto-fit after resolution change", "分辨率变化后自动贴合"));
             chkAutoFit.CheckedChanged += delegate { ApplyUiToConfig(); };
-            chkAutoRestore = MakeCheck("分辨率变化后自动还原布局");
+            chkAutoRestore = MakeCheck(L.T("Auto-restore layout after change", "分辨率变化后自动还原布局"));
             chkAutoRestore.CheckedChanged += delegate { ApplyUiToConfig(); };
-            chkAutoNew = MakeCheck("新窗口出现时自动矫正");
+            chkAutoNew = MakeCheck(L.T("Auto-correct new windows", "新窗口出现时自动矫正"));
             chkAutoNew.CheckedChanged += delegate { ApplyUiToConfig(); };
-            chkAutoStart = MakeCheck("开机自动启动");
+            chkAutoStart = MakeCheck(L.T("Start with Windows", "开机自动启动"));
             chkAutoStart.CheckedChanged += delegate { OnAutoStartChanged(); };
 
             colA.Controls.Add(chkOnlyExplorer);
@@ -217,7 +219,7 @@ namespace WindowFix
             thresholdRow.Margin = PM(2, 6, 0, 4);
 
             Label lblThreshold = new Label();
-            lblThreshold.Text = "满屏吸附阈值：覆盖工作区超过";
+            lblThreshold.Text = L.T("Snap threshold: fill when covering more than", "满屏吸附阈值：覆盖工作区超过");
             lblThreshold.AutoSize = true;
             lblThreshold.Margin = PM(0, 5, 4, 0);
             thresholdRow.Controls.Add(lblThreshold);
@@ -231,14 +233,14 @@ namespace WindowFix
             thresholdRow.Controls.Add(numThreshold);
 
             Label lblPercent = new Label();
-            lblPercent.Text = "% 就铺满整屏";
+            lblPercent.Text = L.T("% of the work area", "% 就铺满整屏");
             lblPercent.AutoSize = true;
             lblPercent.Margin = PM(0, 5, 0, 0);
             thresholdRow.Controls.Add(lblPercent);
             flow.Controls.Add(thresholdRow);
 
             Label lblExclude = new Label();
-            lblExclude.Text = "排除的进程（用 ; 分隔，例如 game.exe）：";
+            lblExclude.Text = L.T("Excluded processes (separated by ; , e.g. game.exe):", "排除的进程（用 ; 分隔，例如 game.exe）：");
             lblExclude.AutoSize = true;
             lblExclude.Margin = PM(2, 6, 0, 2);
             flow.Controls.Add(lblExclude);
@@ -250,7 +252,30 @@ namespace WindowFix
             txtExclude.TextChanged += delegate { ApplyUiToConfig(); };
             flow.Controls.Add(txtExclude);
 
-            flow.Controls.Add(MakeSection("日志"));
+            FlowLayoutPanel langRow = new FlowLayoutPanel();
+            langRow.FlowDirection = FlowDirection.LeftToRight;
+            langRow.WrapContents = false;
+            langRow.AutoSize = true;
+            langRow.Margin = PM(2, 2, 0, 4);
+
+            Label lblLang = new Label();
+            lblLang.Text = L.T("Language:", "界面语言：");
+            lblLang.AutoSize = true;
+            lblLang.Margin = PM(0, 5, 6, 0);
+            langRow.Controls.Add(lblLang);
+
+            cbLanguage = new ComboBox();
+            cbLanguage.DropDownStyle = ComboBoxStyle.DropDownList;
+            cbLanguage.Width = P(150);
+            cbLanguage.Margin = PM(0, 2, 0, 0);
+            cbLanguage.Items.Add(new LangItem("English", "en"));
+            cbLanguage.Items.Add(new LangItem("中文", "zh"));
+            cbLanguage.Items.Add(new LangItem(L.T("Follow system", "跟随系统"), "auto"));
+            cbLanguage.SelectedIndexChanged += delegate { OnLanguageChanged(); };
+            langRow.Controls.Add(cbLanguage);
+            flow.Controls.Add(langRow);
+
+            flow.Controls.Add(MakeSection(L.T("Log", "日志")));
 
             logBox = new TextBox();
             logBox.Multiline = true;
@@ -264,7 +289,7 @@ namespace WindowFix
             flow.Controls.Add(logBox);
 
             Label footer = new Label();
-            footer.Text = "关闭窗口 = 最小化到托盘（后台继续工作）；右键托盘图标可退出程序。";
+            footer.Text = L.T("Closing the window hides it to the tray (it keeps working in the background); right-click the tray icon to quit.", "关闭窗口 = 最小化到托盘（后台继续工作）；右键托盘图标可退出程序。");
             footer.ForeColor = Color.DimGray;
             footer.AutoSize = true;
             footer.MaximumSize = new Size(P(560), 0);
@@ -321,10 +346,80 @@ namespace WindowFix
                 chkAutoStart.Checked = IsAutoStartEnabled();
                 numThreshold.Value = Math.Max(numThreshold.Minimum, Math.Min(numThreshold.Maximum, cfg.SnapThreshold));
                 txtExclude.Text = cfg.Exclude == null ? "" : cfg.Exclude;
+                SelectLanguageItem(cfg.Language);
             }
             finally
             {
                 loadingUi = false;
+            }
+        }
+
+        private void SelectLanguageItem(string value)
+        {
+            for (int i = 0; i < cbLanguage.Items.Count; i++)
+            {
+                LangItem it = cbLanguage.Items[i] as LangItem;
+                if (it != null && it.Value == value)
+                {
+                    cbLanguage.SelectedIndex = i;
+                    return;
+                }
+            }
+            cbLanguage.SelectedIndex = 0;
+        }
+
+        private void OnLanguageChanged()
+        {
+            if (loadingUi || cbLanguage.SelectedItem == null) return;
+            LangItem item = cbLanguage.SelectedItem as LangItem;
+            if (item == null) return;
+            if (item.Value == cfg.Language) return;
+
+            DialogResult r = MessageBox.Show(
+                L.T("The new language takes effect after a restart. Restart WindowFix now?",
+                    "界面语言将在重启后生效，是否立即重启？"),
+                L.T("Language", "语言"),
+                MessageBoxButtons.OKCancel, MessageBoxIcon.Question);
+            if (r != DialogResult.OK)
+            {
+                loadingUi = true;
+                SelectLanguageItem(cfg.Language);
+                loadingUi = false;
+                return;
+            }
+
+            cfg.Language = item.Value;
+            cfg.Save();
+            RestartApp();
+        }
+
+        private void RestartApp()
+        {
+            try
+            {
+                string args = startHidden ? "--tray --restart" : "--restart";
+                Process.Start(Application.ExecutablePath, args);
+            }
+            catch (Exception) { }
+            exiting = true;
+            Close();
+            Application.Exit();
+        }
+
+        private class LangItem
+        {
+            public readonly string Text;
+            public readonly string Value;
+
+            public LangItem(string text, string value)
+            {
+                Text = text;
+                Value = value;
+            }
+
+            public override string ToString()
+            {
+                return Text;
             }
         }
 
@@ -366,24 +461,24 @@ namespace WindowFix
                 {
                     if (k == null)
                     {
-                        Program.Log("无法打开开机启动的注册表项，设置未生效。");
+                        Program.Log(L.T("Cannot open the startup registry key; the setting was not applied.", "无法打开开机启动的注册表项，设置未生效。"));
                         return;
                     }
                     if (chkAutoStart.Checked)
                     {
                         k.SetValue(RunValueName, "\"" + Application.ExecutablePath + "\" --tray");
-                        Program.Log("已设置开机自动启动（后台托盘运行）。");
+                        Program.Log(L.T("Autostart enabled (runs in the tray at logon).", "已设置开机自动启动（后台托盘运行）。"));
                     }
                     else
                     {
                         k.DeleteValue(RunValueName, false);
-                        Program.Log("已取消开机自动启动。");
+                        Program.Log(L.T("Autostart disabled.", "已取消开机自动启动。"));
                     }
                 }
             }
             catch (Exception ex)
             {
-                Program.Log("设置开机启动失败：" + ex.Message);
+                Program.Log(L.T("Failed to change autostart: ", "设置开机启动失败：") + ex.Message);
             }
         }
 
@@ -393,15 +488,15 @@ namespace WindowFix
         private void SetupTray()
         {
             trayMenu = new ContextMenuStrip();
-            trayMenu.Items.Add("显示主界面", null, delegate { ShowMain(); });
-            trayMenu.Items.Add("一键还原布局", null, delegate { OnRestoreClick(null, EventArgs.Empty); });
-            trayMenu.Items.Add("一键贴合屏幕", null, delegate { OnFitClick(null, EventArgs.Empty); });
+            trayMenu.Items.Add(L.T("Show main window", "显示主界面"), null, delegate { ShowMain(); });
+            trayMenu.Items.Add(L.T("Restore layout", "一键还原布局"), null, delegate { OnRestoreClick(null, EventArgs.Empty); });
+            trayMenu.Items.Add(L.T("Fit to screen", "一键贴合屏幕"), null, delegate { OnFitClick(null, EventArgs.Empty); });
             trayMenu.Items.Add(new ToolStripSeparator());
-            trayMenu.Items.Add("退出", null, delegate { ExitApp(); });
+            trayMenu.Items.Add(L.T("Quit", "退出"), null, delegate { ExitApp(); });
 
             tray = new NotifyIcon();
             tray.Icon = this.Icon != null ? this.Icon : SystemIcons.Application;
-            tray.Text = "窗口还原助手";
+            tray.Text = L.AppName;
             tray.ContextMenuStrip = trayMenu;
             tray.Visible = true;
             tray.DoubleClick += delegate { ShowMain(); };
@@ -450,7 +545,7 @@ namespace WindowFix
             if (sig == lastMonitorSig) return;
             lastMonitorSig = sig;
             if (!cfg.AutoFitOnDisplayChange && !cfg.AutoRestoreOnDisplayChange) return;
-            ScheduleAuto("检测到显示器/分辨率变化");
+            ScheduleAuto(L.T("Display / resolution change detected", "检测到显示器/分辨率变化"));
         }
 
         private void ScheduleAuto(string why)
@@ -459,7 +554,7 @@ namespace WindowFix
             debounceTimer.Stop();
             debounceTimer.Interval = Math.Max(300, cfg.DelayMs);
             debounceTimer.Start();
-            Program.Log(why + "，将在 " + (debounceTimer.Interval / 1000.0).ToString("0.0") + " 秒后自动处理窗口…");
+            Program.Log(why + L.T(" — fixing windows in ", "，将在 ") + (debounceTimer.Interval / 1000.0).ToString("0.0") + L.T(" s…", " 秒后自动处理窗口…"));
         }
 
         private void RunAutoTask()
@@ -492,7 +587,7 @@ namespace WindowFix
             }
             catch (Exception ex)
             {
-                Program.Log("自动处理失败：" + ex.Message);
+                Program.Log(L.T("Auto task failed: ", "自动处理失败：") + ex.Message);
             }
         }
 
@@ -580,12 +675,12 @@ namespace WindowFix
                 {
                     for (int i = 0; i < rep.Lines.Count; i++) Program.Log("    " + rep.Lines[i]);
                     if (rep.Changed > 0)
-                        Program.Log("新窗口自动矫正：调整了 " + rep.Changed + " 个窗口。");
+                        Program.Log(string.Format(L.T("Auto-corrected {0} new window(s).", "新窗口自动矫正：调整了 {0} 个窗口。"), rep.Changed));
                 }
             }
             catch (Exception ex)
             {
-                Program.Log("新窗口矫正失败：" + ex.Message);
+                Program.Log(L.T("New-window correction failed: ", "新窗口矫正失败：") + ex.Message);
             }
         }
 
@@ -600,7 +695,7 @@ namespace WindowFix
             }
             catch (Exception ex)
             {
-                Program.Log("保存布局失败：" + ex.Message);
+                Program.Log(L.T("Saving layout failed: ", "保存布局失败：") + ex.Message);
             }
         }
 
@@ -610,14 +705,14 @@ namespace WindowFix
             {
                 if (!LayoutStore.Exists(cfg.LastLayout))
                 {
-                    Program.Log("还没有保存过布局：请先把窗口摆到满意的位置，再点【① 保存当前布局】。");
+                    Program.Log(L.T("No layout saved yet: arrange the windows first, then click [1) Save current layout].", "还没有保存过布局：请先把窗口摆到满意的位置，再点【① 保存当前布局】。"));
                     return;
                 }
                 Program.RestoreNow(cfg.LastLayout, false);
             }
             catch (Exception ex)
             {
-                Program.Log("还原失败：" + ex.Message);
+                Program.Log(L.T("Restore failed: ", "还原失败：") + ex.Message);
             }
         }
 
@@ -629,7 +724,7 @@ namespace WindowFix
             }
             catch (Exception ex)
             {
-                Program.Log("贴合失败：" + ex.Message);
+                Program.Log(L.T("Fit failed: ", "贴合失败：") + ex.Message);
             }
         }
 
@@ -661,30 +756,33 @@ namespace WindowFix
 
         private void LogEnvironment()
         {
-            Program.Log("窗口还原助手 v" + Program.Version + " 已启动。");
+            Program.Log(L.AppName + " v" + Program.Version + L.T(" started.", " 已启动。"));
             List<MonitorInfo> ms = WindowScanner.GetMonitors();
-            for (int i = 0; i < ms.Count; i++) Program.Log("显示器：" + ms[i].Label);
+            for (int i = 0; i < ms.Count; i++) Program.Log(L.T("Monitor: ", "显示器：") + ms[i].Label);
 
             if (LayoutStore.Exists(cfg.LastLayout))
             {
                 List<LayoutEntry> entries = LayoutStore.Load(cfg.LastLayout);
-                Program.Log("已保存的布局：" + cfg.LastLayout + "（" + (entries == null ? 0 : entries.Count) + " 个窗口）");
+                Program.Log(string.Format(L.T("Saved layout: {0} ({1} windows)", "已保存的布局：{0}（{1} 个窗口）"),
+                    cfg.LastLayout, entries == null ? 0 : entries.Count));
             }
             else
             {
-                Program.Log("还没有保存过布局。请先把窗口摆好，然后点【① 保存当前布局】。");
+                Program.Log(L.T("No layout saved yet. Arrange the windows, then click [1) Save current layout].", "还没有保存过布局。请先把窗口摆好，然后点【① 保存当前布局】。"));
             }
 
             if (cfg.Hotkeys && !hotkeysOk)
-                Program.Log("提示：快捷键注册不完整，可以用主界面按钮或托盘菜单操作。");
+                Program.Log(L.T("Note: hotkey registration was incomplete; use the buttons or the tray menu.", "提示：快捷键注册不完整，可以用主界面按钮或托盘菜单操作。"));
 
             if (cfg.AutoFixNewWindows)
-                Program.Log("已启用新窗口自动矫正：之后新打开（或从没打开过）的窗口出现时会自动检查一次。");
+                Program.Log(L.T("Auto-correct new windows is on: windows opened later (even never-opened ones) are checked when they appear.", "已启用新窗口自动矫正：之后新打开（或从没打开过）的窗口出现时会自动检查一次。"));
         }
 
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
+            try { Native.SetProp(Handle, Program.MainWindowProp, new IntPtr(1)); }
+            catch (Exception) { }
             RegisterHotkeys();
         }
 
@@ -696,8 +794,8 @@ namespace WindowFix
             bool r2 = Native.RegisterHotKey(Handle, HOTKEY_FIT,
                 Native.MOD_CONTROL | Native.MOD_ALT | Native.MOD_NOREPEAT, (uint)Keys.F);
             hotkeysOk = r1 && r2;
-            if (!r1) Program.Log("提示：快捷键 Ctrl+Alt+R 被其他程序占用，注册失败。");
-            if (!r2) Program.Log("提示：快捷键 Ctrl+Alt+F 被其他程序占用，注册失败。");
+            if (!r1) Program.Log(L.T("Note: hotkey Ctrl+Alt+R is used by another program; registration failed.", "提示：快捷键 Ctrl+Alt+R 被其他程序占用，注册失败。"));
+            if (!r2) Program.Log(L.T("Note: hotkey Ctrl+Alt+F is used by another program; registration failed.", "提示：快捷键 Ctrl+Alt+F 被其他程序占用，注册失败。"));
         }
 
         protected override void OnHandleDestroyed(EventArgs e)
@@ -721,7 +819,7 @@ namespace WindowFix
             }
             if (m.Msg == Native.WM_DISPLAYCHANGE)
             {
-                ScheduleAuto("系统报告显示设置变化");
+                ScheduleAuto(L.T("System reported a display change", "系统报告显示设置变化"));
             }
             if (m.Msg == Program.ShowMainMessage && m.Msg != 0)
             {
@@ -751,8 +849,8 @@ namespace WindowFix
                 balloonShown = true;
                 try
                 {
-                    tray.ShowBalloonTip(2500, "窗口还原助手",
-                        "程序已最小化到托盘，仍在后台工作。右键托盘图标可以退出。",
+                    tray.ShowBalloonTip(2500, L.AppName,
+                        L.T("WindowFix is still running in the tray. Right-click the tray icon to quit.", "程序已最小化到托盘，仍在后台工作。右键托盘图标可以退出。"),
                         ToolTipIcon.Info);
                 }
                 catch (Exception) { }
@@ -769,7 +867,7 @@ namespace WindowFix
                 BringToFront();
                 Activate();
                 Native.SetForegroundWindow(this.Handle);
-                Program.Log("已显示主界面。");
+                Program.Log(L.T("Main window shown.", "已显示主界面。"));
             }
             catch (Exception) { }
         }

@@ -176,6 +176,12 @@ namespace WindowFix
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         public static extern IntPtr FindWindow(string className, string windowName);
 
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        public static extern bool SetProp(IntPtr hWnd, string name, IntPtr data);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        public static extern IntPtr GetProp(IntPtr hWnd, string name);
+
         [DllImport("user32.dll", SetLastError = true)]
         public static extern bool SetProcessDpiAwarenessContext(IntPtr value);
 
@@ -228,6 +234,22 @@ namespace WindowFix
         public static uint GetExStyle(IntPtr hWnd)
         {
             return unchecked((uint)GetWindowLongPtr(hWnd, GWL_EXSTYLE).ToInt64());
+        }
+
+        /// <summary>Find a top-level window carrying a window property (language independent).</summary>
+        public static IntPtr FindWindowWithProp(string prop)
+        {
+            IntPtr found = IntPtr.Zero;
+            try
+            {
+                EnumWindows(delegate(IntPtr h, IntPtr l)
+                {
+                    if (GetProp(h, prop) != IntPtr.Zero) { found = h; return false; }
+                    return true;
+                }, IntPtr.Zero);
+            }
+            catch (Exception) { }
+            return found;
         }
 
         // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2

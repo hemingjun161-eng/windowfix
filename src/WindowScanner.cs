@@ -19,7 +19,7 @@ namespace WindowFix
         {
             get
             {
-                return (Primary ? "主屏" : "副屏") + " " + Device + "  " + WorkRect.ToString();
+                return (Primary ? L.T("Primary ", "主屏 ") : L.T("Secondary ", "副屏 ")) + Device + "  " + WorkRect.ToString();
             }
         }
     }
@@ -38,8 +38,8 @@ namespace WindowFix
 
         public string Describe()
         {
-            return Process + ".exe  「" + Title + "」  " + Rect.ToString()
-                + (Zoomed ? "  [最大化]" : "");
+            return Process + ".exe  " + L.T("\"", "「") + Title + L.T("\"", "」") + "  " + Rect.ToString()
+                + (Zoomed ? L.T("  [maximized]", "  [最大化]") : "");
         }
     }
 
